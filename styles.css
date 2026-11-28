@@ -161,6 +161,19 @@ body.is-home {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+/* A compact trial invitation, visible before the six feeling tiles. */
+.home-trial {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #FFF8ED;
+  color: #49334E;
+  text-align: center;
+}
+.home-trial p { margin: 0; }
+.home-trial a { display: inline-block; padding: 8px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.home-trial .home-trial-terms { font-size: 14px; line-height: 1.5; }
+
 /* Feeling tiles: photo on the right, name in serif on a deep, softly lit panel */
 .feelings {
   display: grid;
