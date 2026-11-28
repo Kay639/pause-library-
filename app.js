@@ -7,6 +7,7 @@
     #/feeling/overwhelmed      → Practice list for that feeling
     #/play/overwhelmed/0       → Player for practice number 0 (the first one)
     #/signin                   → Member sign-in (email magic link)
+    #/join                     → Trial and membership options
 
   The first practice for each feeling is a free sample anyone can play.
   The others are for members: signed-out visitors are asked to sign in.
@@ -363,6 +364,11 @@ function renderHome() {
         <div class="hero-swash">${ICON.swash}</div>
         <p class="hero-tagline">30 short practices<br>for real life</p>
       </header>
+      ${typeof MEMBERSHIP !== "undefined" ? `
+      <aside class="home-trial" aria-label="Pause Library membership">
+        <p>All 30 practices. <a href="#/join">Try 7 days free</a>.</p>
+        <p class="home-trial-terms">Then ${escapeHtml(MEMBERSHIP.monthly.price)} or ${escapeHtml(MEMBERSHIP.yearly.price)}. Card required.</p>
+      </aside>` : ""}
       <h2 class="visually-hidden">How are you feeling right now? Choose one.</h2>
       <ul class="feelings">${tiles}</ul>
     </section>`;
@@ -371,6 +377,25 @@ function renderHome() {
 }
 
 /* ---------- Screen 2: Practice list ---------- */
+
+// Reuse the existing checkout links and attribution without a sign-in detour.
+function renderJoin() {
+  setColors(null);
+  document.title = "Try all 30 practices · The Pause Library";
+  app.innerHTML = `
+    <section class="screen player immersive">
+      ${sceneBackdrop("sunset-shore")}
+      <div style="text-align:left">
+        <a class="back" href="#/">${ICON.back} All feelings</a>
+      </div>
+      <div class="glass">
+        <h1>A little more room for you</h1>
+        <p class="about">Try all 30 practices free for 7 days. Membership continues at ${escapeHtml(MEMBERSHIP.monthly.price)} or ${escapeHtml(MEMBERSHIP.yearly.price)} after the trial.</p>
+        ${joinBlock()}
+        <p class="small-print"><a class="link-btn" href="#/signin">Already a member? Sign in</a>. Or <a class="link-btn" href="#/">explore the free samples</a>.</p>
+      </div>
+    </section>`;
+}
 
 function renderList(feeling) {
   setColors(feeling);
@@ -652,10 +677,13 @@ function route() {
 
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   const feeling = findFeeling(parts[1]);
-  const isHome = !(parts[0] === "signin" || (parts[0] === "feeling" && feeling) || (parts[0] === "play" && feeling && feeling.practices[Number(parts[2])]));
+  const isJoin = parts[0] === "join" && typeof MEMBERSHIP !== "undefined";
+  const isHome = !(isJoin || parts[0] === "signin" || (parts[0] === "feeling" && feeling) || (parts[0] === "play" && feeling && feeling.practices[Number(parts[2])]));
   if (document.body) document.body.classList.toggle("is-home", isHome);
 
-  if (parts[0] === "signin") {
+  if (isJoin) {
+    renderJoin();
+  } else if (parts[0] === "signin") {
     renderSignIn();
   } else if (parts[0] === "feeling" && feeling) {
     renderList(feeling);

@@ -28,6 +28,7 @@ function load(address, { store = {}, brokenStorage = false } = {}) {
     setItem: (k, v) => { if (brokenStorage) throw new Error("blocked"); store[k] = String(v); },
     removeItem: k => { if (brokenStorage) throw new Error("blocked"); delete store[k]; }
   };
+  const app = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
   const context = {
     URL, URLSearchParams, JSON, Date, console,
     location,
@@ -35,7 +36,7 @@ function load(address, { store = {}, brokenStorage = false } = {}) {
     history: { state: null, replaceState: (state, title, next) => { const u = new URL(next, url); url.search = u.search; url.hash = u.hash; url.pathname = u.pathname; } },
     document: {
       documentElement: { style: { setProperty: () => {} } },
-      getElementById: () => ({ innerHTML: "", querySelector: () => null, querySelectorAll: () => [] })
+      getElementById: () => app
     },
     scrollTo: () => {}
   };
@@ -43,10 +44,12 @@ function load(address, { store = {}, brokenStorage = false } = {}) {
   context.window.addEventListener = () => {};
   vm.createContext(context);
   vm.runInContext(configSource, context);
-  vm.runInContext("const FEELINGS = [];", context);
+  vm.runInContext(fs.readFileSync(path.join(root, "data.js"), "utf8"), context);
   vm.runInContext(appSource, context);
   return {
     url, store,
+    html: () => app.innerHTML,
+    navigate: hash => { location.hash = hash; vm.runInContext("route()", context); },
     signIn: email => vm.runInContext(`session = { user: { email: ${JSON.stringify(email)}, is_anonymous: false } };`, context),
     joinHrefs: () => {
       const html = vm.runInContext("joinBlock()", context);
@@ -152,6 +155,48 @@ check("blocked storage: app still starts and Join links are as before", () => {
   const b = load(AD, { brokenStorage: true });
   assert.deepEqual(b.joinHrefs(), previousHrefs(""));
   assert.equal(b.url.search, "");
+});
+
+check("Home exposes the trial before all six feeling links for untagged visitors", () => {
+  const b = load("https://pause.kayjoyflowers.online/");
+  assert.match(b.html(), /href="#\/join">Try 7 days free/);
+  assert.ok(b.html().indexOf('class="home-trial"') < b.html().indexOf('class="feelings"'));
+  assert.equal([...b.html().matchAll(/class="feeling"/g)].length, 6);
+  assert.match(b.html(), /US\$10 a month or US\$100 a year\. Card required/);
+});
+
+check("Home to Join shows both existing checkouts without an email form", () => {
+  const b = load("https://pause.kayjoyflowers.online/");
+  b.navigate("#/join");
+  assert.match(b.html(), /Membership continues at US\$10 a month or US\$100 a year after the trial/);
+  assert.match(b.html(), /A card is needed/);
+  assert.doesNotMatch(b.html(), /<form/);
+  for (const href of previousHrefs("")) assert.ok(b.html().includes(href));
+  b.navigate("#/");
+  assert.equal([...b.html().matchAll(/class="feeling"/g)].length, 6);
+});
+
+check("Facebook T1 deep link reaches Join with the existing source/campaign/content tag", () => {
+  const b = load("https://pause.kayjoyflowers.online/?utm_source=facebook&utm_medium=organic&utm_campaign=pl_fb_comment&utm_content=pause_question#/join");
+  assert.equal(b.url.hash, "#/join");
+  assert.equal(b.url.search, "");
+  assert.equal([...b.html().matchAll(/client_reference_id=facebook_pl_fb_comment_pause_question/g)].length, 2);
+  assert.doesNotMatch(b.html(), /facebook_organic/);
+});
+
+check("Signed-in visitors retain their email and ad tag on the new Join screen", () => {
+  const b = load(AD);
+  b.signIn("member+trial@example.com");
+  b.navigate("#/join");
+  assert.equal([...b.html().matchAll(/prefilled_email=member%2Btrial%40example.com/g)].length, 2);
+  assert.equal([...b.html().matchAll(/client_reference_id=meta_pl_ad001_hero_a/g)].length, 2);
+});
+
+check("The free sample stays accessible from the feeling list", () => {
+  const b = load("https://pause.kayjoyflowers.online/");
+  b.navigate("#/feeling/overwhelmed");
+  assert.match(b.html(), /href="#\/play\/overwhelmed\/0"/);
+  assert.match(b.html(), /Free sample/);
 });
 
 console.log(`\n${passed} checks passed`);
