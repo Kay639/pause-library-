@@ -141,10 +141,11 @@ function adRef() {
 function captureAdRef() {
   let params;
   try { params = new URLSearchParams(location.search); } catch (e) { return; }
-  const names = [...params.keys()].filter(name => /^utm_/i.test(name));
+  const names = [...params.keys()].filter(name => name === "ref" || /^utm_/i.test(name));
   if (!names.length) return;
 
-  const ref = buildRef(params);
+  const direct = params.get("ref") || "";
+  const ref = REF_PATTERN.test(direct) ? direct : buildRef(params);
   if (ref && !adRef()) {
     try { localStorage.setItem(REF_KEY, JSON.stringify({ ref, ts: Date.now() })); } catch (e) {}
   }
@@ -168,10 +169,8 @@ function accountBar() {
   return `<div class="account">Member? <a class="link-btn" href="#/signin">Sign in</a></div>`;
 }
 
-// The menu behind the ☰ button on Home: sign in / out and manage membership
+// The menu behind the ☰ button on Home: sign in / out
 function homeMenu() {
-  const manage = (typeof MEMBERSHIP !== "undefined" && MEMBERSHIP.manageUrl)
-    ? `<a class="menu-link" href="${escapeHtml(MEMBERSHIP.manageUrl)}" target="_blank" rel="noopener">Manage membership</a>` : "";
   let account = "";
   if (sb && session) {
     account = `<p class="menu-who">Signed in as <strong>${escapeHtml(session.user.email || "member")}</strong></p>
@@ -183,7 +182,7 @@ function homeMenu() {
     <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="home-menu">${ICON.menu}</button>
     <nav class="menu-panel" id="home-menu" hidden>
       <button class="menu-close" aria-label="Close menu">${ICON.close}</button>
-      ${account}${manage}
+      ${account}
     </nav>`;
 }
 
@@ -197,11 +196,7 @@ function wireHomeMenu() {
   document.addEventListener("keydown", e => { if (e.key === "Escape") setOpen(false); }, { once: true });
 }
 
-// Join buttons (monthly and yearly) and the "manage membership" link.
-// A signed-in visitor's email is prefilled at checkout, so access lands on
-// the same email they sign in with.
-// If the visitor arrived from a tagged ad link, the tag goes to Stripe as
-// client_reference_id, so each trial shows which ad brought it.
+// Preserve first-touch attribution and signed-in email.
 function joinBlock() {
   if (typeof MEMBERSHIP === "undefined") return "";
   const email = session && !session.user.is_anonymous ? session.user.email : "";
@@ -218,10 +213,10 @@ function joinBlock() {
   };
   return `
     <div class="join">
-      <p class="join-intro">Both plans start with a 7-day free trial.</p>
-      <div class="join-buttons">${link(MEMBERSHIP.monthly)}${link(MEMBERSHIP.yearly)}</div>
-      <p class="small-print">A card is needed to start the trial. Use the same email you sign in with here, so your access matches.
-        Already a member? <a class="link-btn" href="${escapeHtml(MEMBERSHIP.manageUrl)}" target="_blank" rel="noopener">Manage membership</a></p>
+      <p class="join-intro">Thirty short practices for real life. Yours to keep. Try six practices free.</p>
+      <p>US$47 once. Lifetime access to all 30 practices.</p>
+      <div class="join-buttons">${link(MEMBERSHIP.lifetime)}</div>
+      <p class="small-print">One payment. Lifetime access. No subscription. Use the same email you sign in with here.</p>
     </div>`;
 }
 
