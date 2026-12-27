@@ -197,25 +197,27 @@ function wireHomeMenu() {
 }
 
 // Preserve first-touch attribution and signed-in email.
-function joinBlock() {
-  if (typeof MEMBERSHIP === "undefined") return "";
+function lifetimeLink(plan, showPrice = true) {
   const email = session && !session.user.is_anonymous ? session.user.email : "";
   const ref = adRef();
-  const link = plan => {
-    let url = plan.url;
-    try {
-      const u = new URL(plan.url);
-      if (email) u.searchParams.set("prefilled_email", email);
-      if (ref) u.searchParams.set("client_reference_id", ref);
-      url = u.toString();
-    } catch (e) {}
-    return `<a class="primary-btn join-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">${plan.label}<span class="join-price">${plan.price}</span></a>`;
-  };
+  let url = plan.url;
+  try {
+    const u = new URL(plan.url);
+    if (email) u.searchParams.set("prefilled_email", email);
+    if (ref) u.searchParams.set("client_reference_id", ref);
+    url = u.toString();
+  } catch (e) {}
+  const price = showPrice ? `<span class="join-price">${plan.price}</span>` : "";
+  return `<a class="primary-btn join-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">${plan.label}${price}</a>`;
+}
+
+function joinBlock() {
+  if (typeof MEMBERSHIP === "undefined") return "";
   return `
     <div class="join">
       <p class="join-intro">Thirty short practices for real life. Yours to keep. Try six practices free.</p>
       <p>US$47 once. Lifetime access to all 30 practices.</p>
-      <div class="join-buttons">${link(MEMBERSHIP.lifetime)}</div>
+      <div class="join-buttons">${lifetimeLink(MEMBERSHIP.lifetime)}</div>
       <p class="small-print">One payment. Lifetime access. No subscription. Use the same email you sign in with here.</p>
     </div>`;
 }
@@ -453,7 +455,7 @@ async function renderPlayer(feeling, index) {
     </section>`;
 
   if (!memberAudio) {
-    startPlayer(p, isFree(index) ? p.audio : "");
+    startPlayer(p, isFree(index) ? p.audio : "", isFree(index));
     return;
   }
 
@@ -550,7 +552,7 @@ function renderSignIn(notice) {
    • If not (for now), it runs a silent timer for the practice's length,
      so the screen behaves exactly as it will with real audio.
 */
-function startPlayer(practice, audioUrl) {
+function startPlayer(practice, audioUrl, free = false) {
   const screen   = app.querySelector(".player");
   const playBtn  = app.querySelector(".play-btn");
   const fill     = app.querySelector(".progress-fill");
@@ -582,11 +584,30 @@ function startPlayer(practice, audioUrl) {
     playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
   }
 
+  let revealed = false;
+
   function finish() {
     pause();
     position = total;
     draw();
     doneEl.textContent = "Well done. Take this calm with you.";
+    if (free && audio && audio.ended && typeof MEMBERSHIP !== "undefined") {
+      doneEl.insertAdjacentHTML("beforeend", `
+        <div class="completion-invite">
+          <p>The full library has 24 more practices.</p>
+          <p>US$47 once. Yours to keep. Nothing to cancel, ever.</p>
+          <div class="join-buttons">
+            <a class="primary-btn join-btn" href="#/">Try another free practice</a>
+            ${lifetimeLink(MEMBERSHIP.lifetime, false)}
+          </div>
+        </div>`);
+      if (!revealed) {
+        revealed = true;
+        // Scroll only as far as needed; keyboard focus stays where it is.
+        const still = document.hidden || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        app.querySelector(".completion-invite")?.scrollIntoView?.({ block: "nearest", behavior: still ? "instant" : "smooth" });
+      }
+    }
   }
 
   function play() {

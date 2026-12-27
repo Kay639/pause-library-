@@ -666,3 +666,8 @@ body:has(.immersive) { background: #3A2440; }
 @media (prefers-reduced-motion: reduce) {
   .immersive.playing .orb { animation: none; }
 }
+
+.player .completion-invite { font-family: var(--sans); font-size: 1rem; }
+.player .completion-invite p { margin: .75em 0; }
+.player .completion-invite .join-buttons { margin-top: 1em; }
+.player .completion-invite { scroll-margin-bottom: 40px; }
