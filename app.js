@@ -216,7 +216,7 @@ function joinBlock() {
   return `
     <div class="join">
       <p class="join-intro">Thirty short practices for real life. Yours to keep. Try six practices free.</p>
-      <p>US$47 once. Lifetime access to all 30 practices.</p>
+      <p>US$47 once (NZ$79 in New Zealand). Lifetime access to all 30 practices.</p>
       <div class="join-buttons">${lifetimeLink(MEMBERSHIP.lifetime)}</div>
       <p class="small-print">One payment. Lifetime access. No subscription. Use the same email you sign in with here.</p>
     </div>`;
@@ -595,7 +595,7 @@ function startPlayer(practice, audioUrl, free = false) {
       doneEl.insertAdjacentHTML("beforeend", `
         <div class="completion-invite">
           <p>The full library has 24 more practices.</p>
-          <p>US$47 once. Yours to keep. Nothing to cancel, ever.</p>
+          <p>US$47 once (NZ$79 in New Zealand). Yours to keep. Nothing to cancel, ever.</p>
           <div class="join-buttons">
             <a class="primary-btn join-btn" href="#/">Try another free practice</a>
             ${lifetimeLink(MEMBERSHIP.lifetime, false)}

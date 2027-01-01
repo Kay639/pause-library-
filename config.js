@@ -13,5 +13,5 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OtEJXNPJxQM3WFN2AcB2jw_F-ZaqEgS
 
 // Checkout grants access to the email used for payment.
 const MEMBERSHIP = {
-  lifetime: { label: "Get lifetime access", price: "US$47 once", url: "https://buy.stripe.com/4gM6oI4B01tVf5U1mk7bW02" }
+  lifetime: { label: "Get lifetime access", price: "US$47 once (NZ$79 in New Zealand)", url: "https://buy.stripe.com/4gM6oI4B01tVf5U1mk7bW02" }
 };
